@@ -172,13 +172,14 @@ class PaymentExternalSystemAdapterImpl(
 
                 val estimatedAttemptMillis = requestAverageProcessingTime.toMillis() * 2
                 val retryBudget = estimatedAttemptMillis + RETRY_DELAY_MILLIS + DEADLINE_MARGIN_MILLIS
-                val providerTimeoutMillis = if (attempt < MAX_PAYMENT_ATTEMPTS &&
+                val deadlineBasedTimeoutMillis = if (attempt < MAX_PAYMENT_ATTEMPTS &&
                     providerBudget - retryBudget >= estimatedAttemptMillis
                 ) {
                     providerBudget - retryBudget
                 } else {
                     providerBudget
                 }
+                val providerTimeoutMillis = minOf(deadlineBasedTimeoutMillis, estimatedAttemptMillis)
 
                 val request = Request.Builder().run {
                     url(
