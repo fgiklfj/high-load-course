@@ -27,8 +27,8 @@ class OrderPayer {
     private lateinit var paymentService: PaymentService
 
     private val paymentExecutor = ThreadPoolExecutor(
-        110,
-        110,
+        11_000,
+        11_000,
         0L,
         TimeUnit.MILLISECONDS,
         LinkedBlockingQueue(34),
