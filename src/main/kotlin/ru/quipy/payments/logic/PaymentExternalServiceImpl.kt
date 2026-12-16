@@ -54,7 +54,11 @@ class PaymentExternalSystemAdapterImpl(
     private val rateWaitLock = ReentrantLock(true)
     private val parallelRequestsSemaphore = Semaphore(parallelRequests, true)
 
-    private val client = OkHttpClient.Builder().retryOnConnectionFailure(false).build()
+    private val client = OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
+        // Each call is bounded by its deadline-aware call timeout below.
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .build()
 
     private val throughputPerMillis = minOf(
         parallelRequests.toDouble() / requestAverageProcessingTime.toMillis(),
