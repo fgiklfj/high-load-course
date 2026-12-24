@@ -1,16 +1,9 @@
 package ru.quipy.payments.logic
 
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
-import ru.quipy.common.utils.NamedThreadFactory
-import ru.quipy.core.EventSourcingService
-import ru.quipy.payments.api.PaymentAggregate
-import java.time.Duration
 import java.util.*
-import java.util.concurrent.Executors
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
+import java.util.concurrent.CompletableFuture
 
 
 @Service
@@ -21,10 +14,20 @@ class PaymentSystemImpl(
         val logger = LoggerFactory.getLogger(PaymentSystemImpl::class.java)
     }
 
-    override fun submitPaymentRequest(paymentId: UUID, amount: Int, paymentStartedAt: Long, deadline: Long) {
-        for (account in paymentAccounts) {
-            account.performPaymentAsync(paymentId, amount, paymentStartedAt, deadline)
+    override fun submitPaymentRequest(paymentId: UUID, amount: Int, paymentStartedAt: Long, deadline: Long): CompletableFuture<Unit> {
+        val completions = paymentAccounts.map { account ->
+            try {
+                account.performPaymentAsync(paymentId, amount, paymentStartedAt, deadline)
+            } catch (e: Exception) {
+                account.release()
+                CompletableFuture.failedFuture<Unit>(e)
+            }
         }
+        return CompletableFuture.allOf(*completions.toTypedArray()).thenApply { Unit }
+    }
+
+    override fun releaseReservation() {
+        paymentAccounts.forEach { it.release() }
     }
 
     override fun reserve(deadline: Long) {

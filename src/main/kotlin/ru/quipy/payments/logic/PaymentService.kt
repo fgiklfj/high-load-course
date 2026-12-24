@@ -2,13 +2,15 @@ package ru.quipy.payments.logic
 
 import java.time.Duration
 import java.util.*
+import java.util.concurrent.CompletableFuture
 
 interface PaymentService {
     /**
      * Submit payment request to some external service.
      */
-    fun submitPaymentRequest(paymentId: UUID, amount: Int, paymentStartedAt: Long, deadline: Long)
+    fun submitPaymentRequest(paymentId: UUID, amount: Int, paymentStartedAt: Long, deadline: Long): CompletableFuture<Unit>
     fun reserve(deadline: Long)
+    fun releaseReservation()
 }
 
 class TooManyRequestsException(val retryAfterMillis: Long) : RuntimeException("Payment can't be processed before deadline")
@@ -20,7 +22,7 @@ class TooManyRequestsException(val retryAfterMillis: Long) : RuntimeException("P
 
  */
 interface PaymentExternalSystemAdapter {
-    fun performPaymentAsync(paymentId: UUID, amount: Int, paymentStartedAt: Long, deadline: Long)
+    fun performPaymentAsync(paymentId: UUID, amount: Int, paymentStartedAt: Long, deadline: Long): CompletableFuture<Unit>
 
     fun tryReserve(deadline: Long): Long
 
